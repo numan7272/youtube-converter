@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b0d12" />
+    <meta name="description" content="YouTube Converter – Videos, Shorts und Playlists schnell zu MP3, MP4 und mehr." />
+    <title>YouTube Converter</title>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/icon.svg" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="bg-orb orb-a"></div>
+    <div class="bg-orb orb-b"></div>
+    <div class="bg-orb orb-c"></div>
+
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21.6 7.2a3 3 0 0 0-2.1-2.1C17.6 4.6 12 4.6 12 4.6s-5.6 0-7.5.5A3 3 0 0 0 2.4 7.2 31 31 0 0 0 2 12a31 31 0 0 0 .4 4.8 3 3 0 0 0 2.1 2.1c1.9.5 7.5.5 7.5.5s5.6 0 7.5-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 22 12a31 31 0 0 0-.4-4.8z" fill="currentColor"/>
+            <path d="M10 15.5v-7l6 3.5z" fill="#0b0d12"/>
+          </svg>
+        </div>
+        <div>
+          <h1>YouTube Converter</h1>
+          <p class="tagline">Videos · Shorts · Playlists → MP3, MP4 &amp; mehr</p>
+        </div>
+      </div>
+      <a class="ghost-btn" id="healthChip" href="#" title="Server-Status">
+        <span class="dot"></span><span id="healthLabel">verbinde…</span>
+      </a>
+    </header>
+
+    <main class="container">
+      <section class="card hero">
+        <h2>Was möchtest du laden?</h2>
+        <p class="muted">Füge einen YouTube-Link ein – Video, Short oder Playlist.</p>
+
+        <form id="urlForm" class="url-row" autocomplete="off">
+          <div class="input-wrap">
+            <svg class="input-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.6 13.4a4 4 0 0 1 0-5.7l3-3a4 4 0 1 1 5.7 5.7l-1.5 1.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M13.4 10.6a4 4 0 0 1 0 5.7l-3 3a4 4 0 1 1-5.7-5.7l1.5-1.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <input id="url" name="url" type="url" required
+              placeholder="https://www.youtube.com/watch?v=..." />
+            <button type="button" id="pasteBtn" class="ghost-btn small">Einfügen</button>
+          </div>
+          <button type="submit" id="analyzeBtn" class="primary-btn">
+            <span>Analysieren</span>
+          </button>
+        </form>
+
+        <div class="format-bar">
+          <div class="seg" role="tablist" aria-label="Format">
+            <button type="button" class="seg-btn active" data-kind="video">Video</button>
+            <button type="button" class="seg-btn" data-kind="audio">Audio</button>
+          </div>
+
+          <label class="select-wrap">
+            <span>Format</span>
+            <select id="format"></select>
+          </label>
+
+          <label class="select-wrap">
+            <span id="qualityLabel">Qualität</span>
+            <select id="quality"></select>
+          </label>
+        </div>
+      </section>
+
+      <section id="previewCard" class="card preview hidden">
+        <div class="preview-grid">
+          <div class="thumb-wrap">
+            <img id="previewThumb" alt="" />
+            <span id="previewBadge" class="badge"></span>
+          </div>
+          <div class="preview-meta">
+            <h3 id="previewTitle">—</h3>
+            <p id="previewSub" class="muted">—</p>
+            <ul id="previewItems" class="playlist-items"></ul>
+            <button id="downloadBtn" class="primary-btn big">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>Herunterladen</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section id="jobsCard" class="card jobs hidden">
+        <div class="jobs-head">
+          <h3>Aufträge</h3>
+          <button id="clearJobs" class="ghost-btn small">Aufräumen</button>
+        </div>
+        <ul id="jobs"></ul>
+      </section>
+
+      <section class="card features">
+        <div class="feature">
+          <div class="feature-ico"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <div><strong>MP3 &amp; MP4</strong><p class="muted">Plus M4A, WAV, FLAC, OPUS, WEBM, MKV.</p></div>
+        </div>
+        <div class="feature">
+          <div class="feature-ico"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="13" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="8" y="2" width="13" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/></svg></div>
+          <div><strong>Playlists</strong><p class="muted">Alle Videos in einem Rutsch – als ZIP.</p></div>
+        </div>
+        <div class="feature">
+          <div class="feature-ico"><svg viewBox="0 0 24 24"><path d="M9 3h6l-1 6h4l-8 12 1-8H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></div>
+          <div><strong>Shorts</strong><p class="muted">Auch vertikale Kurzvideos.</p></div>
+        </div>
+        <div class="feature">
+          <div class="feature-ico"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+          <div><strong>Überall</strong><p class="muted">Browser, Windows &amp; Handy (PWA).</p></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p class="muted">
+        Zur privaten Nutzung. Bitte beachte die Urheberrechte und die YouTube-AGB.
+      </p>
+    </footer>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <script src="/app.js" type="module"></script>
+  </body>
+</html>
