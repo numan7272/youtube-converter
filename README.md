@@ -1,114 +1,93 @@
 # YouTube Converter
 
-Ein moderner YouTube-Konverter für **MP3, MP4** und weitere Formate – mit
-Unterstützung für **Videos, Shorts und ganze Playlists**. Die Oberfläche
-läuft im **Browser**, lässt sich auf **Windows** und **Handy** als App
-installieren (PWA), und sieht in einem klaren, dunklen Look mit
-Glas-Effekten zu Hause aus.
+A web UI for `yt-dlp` that runs locally and installs as a PWA. I built this because every existing GUI either wants money for what `yt-dlp` does for free, ships from a sketchy installer, or stops working three weeks after release.
 
-## Features
+It runs as a single Python process that serves the frontend over HTTP. Chrome/Edge prompts to install it as an app — after that it lives in its own window without browser chrome. The same backend handles single videos, Shorts, and full playlists.
 
-- 🎬 Videos in **MP4 / WEBM / MKV** (bis 1080p oder „Beste verfügbar")
-- 🎵 Audio in **MP3 / M4A / OPUS / WAV / FLAC / AAC** (128–320 kbps)
-- 📃 **Playlists** – alle Folgen in einem Rutsch, gebündelt als ZIP
-- ⚡ **Shorts** werden automatisch erkannt
-- 📲 **Cross-Platform** – Browser, Windows-Desktop, Android & iPhone via PWA
-- 🎨 Modernes, anspruchsvolles Design (Glassmorphism, Gradient-Accent)
-- 🔌 Job-basiertes Backend mit Live-Fortschritt, Geschwindigkeit und ETA
+## What's in here
 
-## Architektur
+**Frontend.** Single-page app, no separate build step. Served directly by the backend. PWA manifest plus a service worker so it installs on Windows, Android, and iOS. Dark theme with glassmorphism — purely cosmetic.
 
-```
-┌──────────────────────┐      HTTP/JSON      ┌────────────────────────┐
-│  Frontend (PWA)      │ ───────────────────► │  FastAPI + yt-dlp      │
-│  HTML / CSS / JS     │                      │  (background jobs)     │
-│  Service Worker      │ ◄─────────────────── │  ffmpeg postprocessing │
-└──────────────────────┘                      └────────────────────────┘
-```
+**Backend.** FastAPI with a small job manager around `yt-dlp`. Each download is a background job; the frontend polls `/api/jobs/{id}` for progress, speed, and ETA. `ffmpeg` does the mux/remux for MP3, M4A, MKV, WEBM. Playlists are downloaded sequentially and bundled into one ZIP.
 
-Das Frontend ist eine reine Single-Page-App und wird direkt vom Backend
-ausgeliefert – kein separater Build-Schritt nötig.
+## Formats
 
-> **Warum kein Flutter?** Eine responsive PWA deckt Browser, Windows und
-> Mobile mit einer Codebasis ab, ohne dass Endnutzer das Flutter-SDK
-> installieren müssen. Die Oberfläche lässt sich aus Chrome / Edge mit
-> einem Klick als „App" installieren und verhält sich danach wie eine
-> native Anwendung.
+- **Video** — MP4 / WEBM / MKV, up to 1080p or "best available"
+- **Audio** — MP3 / M4A / OPUS / WAV / FLAC / AAC, at 128 / 192 / 256 / 320 kbps
+- **Playlist** — every entry packed into a single ZIP
 
-## Voraussetzungen
+Shorts are detected from the URL pattern. Otherwise no special handling.
 
-- **Python 3.10+**
-- **ffmpeg** im `PATH` (für MP3 / Audio-Konvertierung &
-  MP4-Mux/-Remux). Installation:
+## Why no Flutter / Electron / Tauri?
+
+PWA was the right call. One codebase covers Browser, Windows, Android, and iOS. No SDK to install on the user side, no 50 MB Electron runtime. Chrome and Edge handle the "install as app" flow themselves. The whole thing is HTML, CSS, and plain JS over a Python backend — the simplest stack that could actually work.
+
+## Requirements
+
+- Python 3.10+
+- `ffmpeg` on `PATH`
   - macOS: `brew install ffmpeg`
   - Debian/Ubuntu: `sudo apt install ffmpeg`
-  - Windows: <https://www.gyan.dev/ffmpeg/builds/> oder `winget install ffmpeg`
+  - Windows: `winget install ffmpeg`, or a build from gyan.dev
 
-## Schnellstart
-
-### Linux / macOS
+## Run
 
 ```bash
+# Linux/macOS
 ./run.sh
-```
 
-### Windows
-
-```bat
+# Windows
 run.bat
 ```
 
-Beim ersten Start wird automatisch ein virtuelles Environment angelegt
-und alle Abhängigkeiten installiert. Danach ist die App unter
-<http://localhost:8000> erreichbar.
+The script creates a venv on first launch, installs everything, then starts `uvicorn`. App at `http://localhost:8000`.
 
-### Manuell
+Manual:
 
 ```bash
 python3 -m venv .venv
-source .venv/bin/activate
+source .venv/bin/activate    # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 uvicorn backend.app:app --host 0.0.0.0 --port 8000
 ```
 
-## Als App installieren
+## Install as an app
 
-- **Chrome / Edge (Windows / macOS / Linux):** rechts in der Adressleiste
-  auf das Installations-Symbol klicken.
-- **Android (Chrome):** Menü → „App installieren".
-- **iOS (Safari):** Teilen → „Zum Home-Bildschirm".
+- **Chrome/Edge** — install icon in the address bar
+- **Android Chrome** — menu → Install App
+- **iOS Safari** — Share → Add to Home Screen
 
-Danach läuft der Converter im eigenen Fenster, ohne Browser-Chrome.
+After install, the converter opens in its own window with no browser UI.
 
 ## API
 
-| Methode | Endpoint                     | Zweck                                |
-|--------:|------------------------------|--------------------------------------|
-| GET     | `/api/health`                | Statuscheck (inkl. ffmpeg-Erkennung) |
-| POST    | `/api/info`                  | Metadaten zu Video/Short/Playlist    |
-| POST    | `/api/download`              | Job starten, liefert `job_id`        |
-| GET     | `/api/jobs/{id}`             | Live-Status und Fortschritt          |
-| GET     | `/api/jobs/{id}/file`        | Fertige Datei (oder ZIP) abrufen     |
+| Method | Endpoint                  | What it does                                      |
+|--------|---------------------------|---------------------------------------------------|
+| GET    | `/api/health`             | health check, reports ffmpeg detection            |
+| POST   | `/api/info`               | metadata for a video / Short / playlist URL       |
+| POST   | `/api/download`           | start a job, returns `job_id`                     |
+| GET    | `/api/jobs/{id}`          | live job status, progress, speed, ETA             |
+| GET    | `/api/jobs/{id}/file`     | download the finished file or ZIP                 |
 
-Beispiel-Request:
+Example:
 
 ```bash
 curl -X POST http://localhost:8000/api/download \
   -H 'content-type: application/json' \
-  -d '{"url":"https://www.youtube.com/watch?v=...","format":"mp3","quality":"320k"}'
+  -d '{"url": "https://www.youtube.com/watch?v=...", "format": "mp3", "quality": "320k"}'
 ```
 
-## Projektstruktur
+## Project layout
 
 ```
 youtube-converter/
 ├── backend/
-│   └── app.py             # FastAPI + yt-dlp + Job-Manager
+│   └── app.py              # FastAPI + yt-dlp + job manager
 ├── frontend/
-│   ├── index.html         # UI-Markup
-│   ├── styles.css         # Modernes Dark-Theme + Glassmorphism
-│   ├── app.js             # State, Polling, PWA-Registrierung
-│   ├── sw.js              # Service Worker (App-Shell-Cache)
+│   ├── index.html
+│   ├── styles.css
+│   ├── app.js              # state, polling, PWA registration
+│   ├── sw.js               # service worker (app shell cache)
 │   ├── manifest.webmanifest
 │   └── icon.svg
 ├── requirements.txt
@@ -116,9 +95,6 @@ youtube-converter/
 └── README.md
 ```
 
-## Hinweise
+## Heads up
 
-Dieses Projekt ist für **private Nutzung** gedacht (z. B. eigene
-Inhalte, gemeinfreie Werke, Inhalte mit Download-Erlaubnis). Bitte
-beachte das Urheberrecht und die [YouTube
-Nutzungsbedingungen](https://www.youtube.com/t/terms).
+This is for personal use — your own recordings, public-domain content, anything you have permission to download. Respect YouTube's ToS and the creators' rights. I'm not your lawyer.
